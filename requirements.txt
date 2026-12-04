@@ -1,0 +1,6 @@
+fastapi~=0.165
+uvicorn[standard]~=0.55
+httpx~=0.29
+pydantic-settings~=2.16
+anthropic~=2.17
+streamlit~=1.68

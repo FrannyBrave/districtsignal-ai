@@ -1,0 +1,108 @@
+{
+  "name": "DistrictSignal – signal intake → CRM plan",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "1d6f0c2e-0001-4a10-9c1a-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds a structured buying signal (SYNTHETIC sample) and the string to sign.\n// The backend verifies HMAC-SHA256 over \"<timestamp>.<raw body>\", so the body is serialized once here\n// and sent byte-for-byte by the HTTP node.\nconst payload = {\"event_id\": \"n8n-demo-cedar-falls-0001\", \"source\": \"n8n\", \"data_provenance\": \"synthetic\", \"document\": {\"doc_id\": \"N8N-DEMO-001\", \"doc_type\": \"rfp\", \"title\": \"RFP 27-208: K-8 Math Intervention Program\", \"source_url\": \"https://cedarfalls.example/bids/27-208\", \"published_date\": \"2026-12-02\"}, \"signals\": [{\"signal_type\": \"rfp\", \"district_name\": \"Cedar Falls School District\", \"district_state\": \"Oregon\", \"summary\": \"The district is requesting proposals for a K-8 math intervention program with progress monitoring.\", \"reference_id\": \"RFP 27-208\", \"product_categories\": [\"math_curriculum\", \"intervention\", \"assessment\"], \"estimated_value_usd\": 300000, \"deadline\": \"2027-01-29\", \"funding_source\": null, \"evidence\": \"Proposals for the K-8 math intervention program are due January 29, 2027.\"}]};\n\nconst timestamp = Math.floor(Date.now() / 1000).toString();\nconst body = JSON.stringify(payload);\nreturn [{ json: { timestamp, body, signedPayload: `${timestamp}.${body}` } }];"
+      },
+      "id": "1d6f0c2e-0002-4a10-9c1a-000000000002",
+      "name": "Build signal payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.signedPayload }}",
+        "dataPropertyName": "signature",
+        "secret": "={{ $env.DISTRICTSIGNAL_WEBHOOK_SECRET }}",
+        "encoding": "hex"
+      },
+      "id": "1d6f0c2e-0003-4a10-9c1a-000000000003",
+      "name": "Sign (HMAC-SHA256)",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DISTRICTSIGNAL_BASE_URL }}/webhooks/signals",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-DistrictSignal-Timestamp", "value": "={{ $json.timestamp }}" },
+            { "name": "X-DistrictSignal-Signature", "value": "=sha256={{ $json.signature }}" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": { "timeout": 15000 }
+      },
+      "id": "1d6f0c2e-0004-4a10-9c1a-000000000004",
+      "name": "POST /webhooks/signals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DISTRICTSIGNAL_BASE_URL }}/crm/plan",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "X-API-Key", "value": "={{ $env.DISTRICTSIGNAL_ADMIN_API_KEY }}" }]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "id": "1d6f0c2e-0005-4a10-9c1a-000000000005",
+      "name": "POST /crm/plan (read-only)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.DISTRICTSIGNAL_BASE_URL }}/crm/actions?status=pending_approval",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "X-API-Key", "value": "={{ $env.DISTRICTSIGNAL_ADMIN_API_KEY }}" }]
+        },
+        "options": {}
+      },
+      "id": "1d6f0c2e-0006-4a10-9c1a-000000000006",
+      "name": "GET pending approvals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 0]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{ "node": "Build signal payload", "type": "main", "index": 0 }]] },
+    "Build signal payload": { "main": [[{ "node": "Sign (HMAC-SHA256)", "type": "main", "index": 0 }]] },
+    "Sign (HMAC-SHA256)": { "main": [[{ "node": "POST /webhooks/signals", "type": "main", "index": 0 }]] },
+    "POST /webhooks/signals": { "main": [[{ "node": "POST /crm/plan (read-only)", "type": "main", "index": 0 }]] },
+    "POST /crm/plan (read-only)": { "main": [[{ "node": "GET pending approvals", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "note": "Approval and execution stay manual (POST /crm/actions/approve, POST /crm/execute). The workflow never writes to HubSpot." }
+}

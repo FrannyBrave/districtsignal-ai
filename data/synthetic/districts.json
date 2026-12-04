@@ -1,0 +1,14 @@
+{
+  "dataset": "DistrictSignal synthetic districts v1",
+  "data_provenance": "synthetic",
+  "note": "Fictional districts for development. IDs use the SYN- prefix so they can never be mistaken for real NCES LEA IDs.",
+  "districts": [
+    {"district_id": "SYN-AZ-0001", "name": "Westbrook Unified School District", "domain": "https://www.westbrook.example/", "city": "Phoenix", "state": "Arizona", "enrollment": 18400, "schools": 27},
+    {"district_id": "SYN-CO-0002", "name": "Summit Valley Public Schools", "domain": "summitvalley.example", "city": "Denver", "state": "CO", "enrollment": 9200, "schools": 14},
+    {"district_id": "SYN-TX-0003", "name": "Oakridge ISD", "domain": "oakridgeisd.example", "city": "Dallas", "state": "TX", "enrollment": 31500, "schools": 42},
+    {"district_id": "SYN-OR-0004", "name": "Cedar Falls School District", "domain": "cedarfalls.example", "city": "Eugene", "state": "Oregon", "enrollment": 4100, "schools": 8},
+    {"district_id": "SYN-GA-0005", "name": "Lakeshore County Schools", "domain": "lakeshore.example", "city": "Savannah", "state": "GA", "enrollment": 22800, "schools": 33},
+    {"district_id": null, "name": "Westbrook USD", "domain": "westbrook.example", "city": "Phoenix", "state": "AZ", "enrollment": 18400, "schools": 27},
+    {"district_id": "SYN-CO-0002", "name": "Summit Valley Public Schools ", "domain": "summitvalley.example", "city": "Denver", "state": "Colorado", "enrollment": 9250, "schools": 14}
+  ]
+}

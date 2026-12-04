@@ -1,0 +1,47 @@
+{
+  "dataset": "DistrictSignal synthetic documents v1",
+  "data_provenance": "synthetic",
+  "note": "Fictional RFPs and funding announcements written for development. Not real procurements.",
+  "documents": [
+    {
+      "doc_id": "SYN-DOC-001",
+      "doc_type": "rfp",
+      "title": "RFP 2027-014: K-5 Literacy Curriculum and Assessment Platform",
+      "source_url": "https://westbrook.example/procurement/rfp-2027-014",
+      "published_date": "2026-11-20",
+      "text": "Westbrook Unified School District (Phoenix, Arizona) is soliciting proposals for RFP 2027-014, a K-5 literacy curriculum with an integrated formative assessment platform for 27 elementary and middle schools. The district seeks a solution aligned to the science of reading, including teacher professional development and a data dashboard for principals. The estimated contract value is $1,200,000 over three years. Proposals are due January 15, 2027 at 2:00 PM local time. Questions must be submitted by December 18, 2026. Implementation is expected to begin in the 2027-28 school year."
+    },
+    {
+      "doc_id": "SYN-DOC-002",
+      "doc_type": "funding_announcement",
+      "title": "Summit Valley awarded $850,000 state grant for middle school math intervention",
+      "source_url": "https://summitvalley.example/news/math-grant",
+      "published_date": "2026-11-28",
+      "text": "Summit Valley Public Schools in Denver, Colorado has been awarded an $850,000 Colorado Department of Education Math Acceleration Grant. Funds must be obligated by June 30, 2027 and will support adaptive math intervention software, tutoring, and teacher coaching across the district's middle schools. The district's curriculum office expects to select vendors in early spring 2027."
+    },
+    {
+      "doc_id": "SYN-DOC-003",
+      "doc_type": "rfp",
+      "title": "RFP 27-031 Student Nutrition Services Food Supply",
+      "source_url": "https://oakridgeisd.example/purchasing/rfp-27-031",
+      "published_date": "2026-11-25",
+      "text": "Oakridge Independent School District, Dallas, Texas, requests proposals under RFP 27-031 for the supply and delivery of frozen and dry goods to the Student Nutrition Services department for 42 campuses. The estimated annual value is $4,500,000. Responses are due December 30, 2026."
+    },
+    {
+      "doc_id": "SYN-DOC-004",
+      "doc_type": "rfp",
+      "title": "RFP 2027-014 (reposted): K-5 Literacy Curriculum and Assessment Platform",
+      "source_url": "https://westbrook.example/procurement/rfp-2027-014-repost",
+      "published_date": "2026-11-27",
+      "text": "REPOSTED NOTICE. Westbrook Unified School District (Phoenix, AZ) RFP 2027-014: K-5 literacy curriculum and formative assessment platform aligned to the science of reading, with professional development and principal dashboards. Estimated value $1.2 million over three years. Proposals due January 15, 2027."
+    },
+    {
+      "doc_id": "SYN-DOC-005",
+      "doc_type": "funding_announcement",
+      "title": "Lakeshore County Schools board approves digital learning budget",
+      "source_url": "https://lakeshore.example/board/minutes-2026-11",
+      "published_date": "2026-11-18",
+      "text": "At its November meeting, the Lakeshore County Schools Board of Education (Savannah, Georgia) approved $2.3 million from its FY2027 budget for digital learning. The allocation covers a K-12 reading assessment and progress monitoring system, Chromebook refresh, and instructional technology coaching. The technology department will issue an RFP for the assessment system in the first quarter of 2027."
+    }
+  ]
+}
