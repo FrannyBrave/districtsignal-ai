@@ -3,7 +3,7 @@
 AI-powered account intelligence, buying-signal detection, HubSpot CRM integration, and revenue workflow
 automation using Python, FastAPI, Claude, SQL, and webhooks.
 
-**Live demo:** _link added after deployment_ · read-only, synthetic data, no credentials
+**Live demo:** [districtsignal-ai.streamlit.app](https://districtsignal-ai.streamlit.app) · read-only, synthetic data, no credentials
 
 ## The business problem
 
@@ -140,7 +140,7 @@ npx n8n import:workflow --input=n8n/districtsignal-signal-intake.json
 npx n8n execute --id=<imported workflow id>      # or open the editor with `npx n8n`
 ```
 
-**Deploying the demo:** deploy `ui/streamlit_app.py` from this repository on Streamlit Community Cloud. It
+**Deploying the demo:** the live demo runs `ui/streamlit_app.py` on Streamlit Community Cloud (Python 3.14). It
 needs no secrets. To refresh the recorded data, run `python scripts/build_demo_snapshot.py`.
 
 ## Known limitations
