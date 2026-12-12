@@ -1,6 +1,6 @@
 # Architecture and reference
 
-## Layers (HubSpot read path, Stage 1)
+## Layers (HubSpot read path)
 
 ```
 HTTP request
@@ -25,7 +25,7 @@ Each layer knows only the one below it:
 * **The client** doesn't know about FastAPI. It raises typed `HubSpotError`s.
 * **`main.py`** turns those errors into JSON responses (`ERROR_MAP`).
 
-This split lets each piece be tested alone, and lets a later stage swap the CRM or add storage without rewriting routes.
+This split lets each piece be tested alone, and lets the CRM be swapped or storage added without rewriting routes.
 
 ## Request lifecycle: `GET /companies?limit=2`
 
@@ -47,7 +47,7 @@ This split lets each piece be tested alone, and lets a later stage swap the CRM 
 * Logs record method, path, status, duration and HubSpot `correlationId`. They never record headers or bodies.
 * A test checks that the token never appears in log output.
 * `.env` is git-ignored. `.env.example` holds placeholders only.
-* Writes are blocked twice. Stage 1 exposes no write routes, and the client refuses writes unless `HUBSPOT_ALLOW_WRITES=true`.
+* Writes are blocked twice. The company routes expose no write endpoints, and the client refuses writes unless `HUBSPOT_ALLOW_WRITES=true`.
 
 ## Verified against HubSpot docs (Dec 2026)
 
@@ -68,7 +68,7 @@ Observed live against the test account:
 * A 404 for a missing company ID has an empty body and no `correlationId`.
 * Service Keys (`pat-na2-…`) work against `api.hubapi.com`, including for na2-hosted accounts.
 
-## Stage 2 additions (same layers)
+## Signal extraction, matching, and scoring
 
 ```
 routes/districts.py, routes/signals.py
@@ -85,7 +85,7 @@ storage/db.py, repository.py       sqlite3: districts, documents, signals, signa
 * Every processing endpoint runs inside `tracked_run`, which records its status, stats and any error in `runs`. A failed run is rolled back.
 * If extraction fails for a document, that document isn't stored, so the next run retries it.
 
-## Stage 3 additions
+## Webhooks and approval-gated CRM sync
 
 ```
 routes/webhooks.py  ──(HMAC verify, idempotent event_id)──▶ signal_service.ingest_structured
@@ -96,7 +96,7 @@ routes/crm.py (X-API-Key) ──▶ services/crm_sync_service.py
 integrations/hubspot/client.py: bounded retries (safe-to-repeat rules), notes/tasks with association types 190/192
 ```
 
-## Stage 4 additions
+## Console, monitoring, and public demo
 
 ```
 ui/streamlit_app.py ──► ui/backend.py ──► FastAPI (HTTP to DISTRICTSIGNAL_API_URL, or in-process TestClient)
@@ -203,7 +203,7 @@ All `/crm/*` routes require the `X-API-Key: $ADMIN_API_KEY` header.
   * A failed action can be re-run up to `CRM_ACTION_MAX_ATTEMPTS` (3) times. Each attempt's error is stored.
 * Notes and tasks built from synthetic data are labelled `[SYNTHETIC]`.
 
-### Stage 4 additions
+### Monitoring and document reads
 
 | Method | Path | Notes |
 |---|---|---|
