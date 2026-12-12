@@ -1,24 +1,37 @@
-# DistrictSignal AI — GTM Intelligence & CRM Automation
+# DistrictSignal AI
 
-AI-powered account intelligence, buying-signal detection, HubSpot CRM integration, and revenue workflow
-automation using Python, FastAPI, Claude, SQL, and webhooks.
+Buying signals buried in public documents reach reps late. Manual CRM entry creates duplicates.
 
-**Live demo:** [districtsignal-ai.streamlit.app](https://districtsignal-ai.streamlit.app) · read-only, synthetic data, no credentials
+DistrictSignal finds those signals, matches them to the right account, scores them, and prepares the HubSpot company, note, and task. A rep approves each write. Nothing reaches HubSpot without that click.
 
-## The business problem
+**Live demo:** [districtsignal-ai.streamlit.app](https://districtsignal-ai.streamlit.app)
 
-Companies selling into K-12 school districts lose deals to timing. Buying signals are scattered across
-hundreds of public sources: an RFP posted on a procurement portal, a budget line approved in board minutes,
-a state grant award. Reps find them late or not at all. When they do find one, someone still has to match
-it to the right CRM account, judge whether it matters, and assign a follow-up before the deadline passes.
+Read-only, synthetic data, no credentials. HubSpot proof in this repository is a developer test account. No client results are claimed.
 
-DistrictSignal AI automates that loop:
-1. Extract structured buying signals from documents with Claude.
-2. Match each signal to a district account.
-3. Score it for relevance, urgency and fit.
-4. Route it to the right owner.
-5. Propose the exact HubSpot company, note and task to create.
-6. Wait for a human to approve each write before anything reaches the CRM.
+## Who it is for
+
+Revenue teams, RevOps, and HubSpot-using SMBs. The reference set is synthetic K-12 district material: an RFP on a procurement portal, a budget line in board minutes, a state grant award. The job is the same wherever the buying signal lives in a document rather than a form fill: match it to the CRM account, judge whether it matters, and assign a follow-up before the deadline.
+
+## What you get
+
+1. Structured buying signals extracted from documents.
+2. Each signal matched to a district account.
+3. A score for relevance, urgency, and fit, with a line-by-line explanation.
+4. An owner, priority, and due date.
+5. The exact HubSpot company, note, and task that would be created.
+6. A queue that waits for a person to approve or reject each write.
+
+## Safety
+
+Three controls, in plain words:
+
+- **Signed webhooks.** An automation such as n8n can submit a signal only with a valid signature. Stale deliveries and repeats of the same event are rejected.
+- **Human approval.** HubSpot receives a company, note, or task only after a person approves that item. Writes stay off until they are explicitly enabled.
+- **No duplicates.** The same account, document, or signal is kept once. Planning the same follow-up again does not create a second company, note, or task.
+
+## What a pilot looks like
+
+Point DistrictSignal at the documents the team already watches and at a HubSpot sandbox or developer test account. Signals come back matched and scored, each with the company, note, and task that would be written. Reps approve or reject in the queue. HubSpot changes only after a click, and a second pass over the same signal does not create another record. This repository is that loop on synthetic documents, with HubSpot checked on a developer test account and the n8n workflow run locally. It is something to evaluate, not a report of a finished client engagement.
 
 ## Screenshots
 
@@ -27,6 +40,18 @@ DistrictSignal AI automates that loop:
 | ![Dashboard](docs/screenshots/1-gtm-dashboard.png) | ![Intelligence](docs/screenshots/2-account-signal-intelligence.png) |
 | **CRM Action Center** | **Integration & Monitoring** |
 | ![Action Center](docs/screenshots/3-crm-action-center.png) | ![Monitoring](docs/screenshots/4-integration-monitoring.png) |
+
+## License
+
+Copyright (c) 2026 Francesca (GitHub: FrannyBrave). All rights reserved.
+
+The code is public for viewing and evaluation only. There is no permission to copy, modify, distribute, sublicense, or use it commercially without a written license. Commercial, white-label, and agency licensing is available on request. Contact via the [GitHub profile](https://github.com/FrannyBrave).
+
+The full notice is in [LICENSE](LICENSE).
+
+## Technical reference
+
+Python, FastAPI, Claude, SQL (SQLite), Streamlit, signed webhooks, and n8n. The sections below are the implementation record: architecture, verification, setup, and limitations.
 
 ## Architecture
 
@@ -152,8 +177,14 @@ npx n8n import:workflow --input=n8n/districtsignal-signal-intake.json
 npx n8n execute --id=<imported workflow id>      # or open the editor with `npx n8n`
 ```
 
-**Deploying the demo:** the live demo runs `ui/streamlit_app.py` on Streamlit Community Cloud (Python 3.14). It
-needs no secrets. To refresh the recorded data, run `python scripts/build_demo_snapshot.py`.
+**Deploying the demo:** the live demo runs `ui/streamlit_app.py` on Streamlit Community Cloud
+([districtsignal-ai.streamlit.app](https://districtsignal-ai.streamlit.app)). It needs no secrets.
+Community Cloud takes its Python version from the app's deploy settings; the
+[documented default is 3.12](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy).
+This repository does not pin that host's interpreter. The Docker image and GitHub Actions CI both run
+Python 3.12 (`python:3.12-slim` in the Dockerfile; `python-version: "3.12"` in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml)). `pyproject.toml` allows Python 3.11 and newer
+(`requires-python = ">=3.11"`). To refresh the recorded data, run `python scripts/build_demo_snapshot.py`.
 
 ## Known limitations
 
