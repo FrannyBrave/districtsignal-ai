@@ -15,6 +15,8 @@ Public school-district documents name a purchase long before a rep hears about i
 
 Read-only, on synthetic districts. Claude extractions and HubSpot results are recorded from a developer test account. No credentials. No client results.
 
+[![Live demo walkthrough: the GTM dashboard ranks synthetic districts, the view scrolls through buying signals, Account and Signal Intelligence opens Lakeshore County Schools with its score breakdown, then the CRM approval queue and integration monitoring](docs/demo/districtsignal-demo.gif)](https://districtsignal-ai.streamlit.app)
+
 | GTM Intelligence Dashboard | Account & Signal Intelligence |
 |---|---|
 | ![GTM Intelligence Dashboard: synthetic districts ranked by score, with buying signals and actions awaiting approval](docs/screenshots/1-gtm-dashboard.png) | ![Account and signal intelligence: score breakdown, evidence quote, and HubSpot match for one district](docs/screenshots/2-account-signal-intelligence.png) |
