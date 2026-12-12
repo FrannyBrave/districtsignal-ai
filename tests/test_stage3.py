@@ -235,7 +235,7 @@ def test_replanning_never_duplicates(scored_db) -> None:
 def test_update_only_fills_blank_fields(scored_db) -> None:
     svc, _ = plan(scored_db, blank_city="376884264677")
     updates = svc.list_actions()
-    update = next(a for a in updates if a.action_type == "update_company")
+    assert any(a.action_type == "update_company" for a in updates)
     co = [a for a in updates if a.action_type == "update_company" and a.district_id == "SYN-CO-0002"]
     assert co[0].payload == {"properties": {"city": "Denver", "country": "United States"}}
     assert "never overwritten" in co[0].routing_reason
@@ -317,7 +317,6 @@ def test_ambiguous_write_is_reconciled_not_resent(scored_db) -> None:
 
     first = svc.execute(make_client(timeout_on_note, hubspot_allow_writes=True))
     assert first.needs_reconciliation[0]["id"] == note.id and posts == ["/crm/objects/2026-09/notes"]
-    sent_body = None
 
     # Next run: HubSpot search finds the note (it was created despite the timeout) -> marked done, NOT re-sent.
     def search_finds_it(request: httpx.Request) -> httpx.Response:

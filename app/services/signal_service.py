@@ -269,7 +269,14 @@ class SignalService:
         ), today=self._today)
         repo.insert_score(self._conn, signal_id, score.model_dump())
 
-    def ingest_structured(self, doc: "WebhookDocument", signals: list[ExtractedSignal], *, provenance: str) -> dict:
+    def ingest_structured(
+        self,
+        doc: "WebhookDocument",
+        signals: list[ExtractedSignal],
+        *,
+        provenance: str,
+        commit: bool = True,
+    ) -> dict:
         """Store signals that arrive already structured (e.g. via the webhook). No Claude call, no cost."""
         if repo.get_document(self._conn, doc.doc_id):
             return {"document_id": doc.doc_id, "status": "already_processed", "signal_ids": []}
@@ -286,7 +293,8 @@ class SignalService:
         before = {r["id"] for r in repo.list_signals(self._conn, include_duplicates=True)}
         for extracted in signals:
             self._store_signal(doc.doc_id, extracted, districts, keys, counts)
-        self._conn.commit()
+        if commit:
+            self._conn.commit()
         new_ids = sorted({r["id"] for r in repo.list_signals(self._conn, include_duplicates=True)} - before)
         return {"document_id": doc.doc_id, "status": "processed", "signal_ids": new_ids,
                 "signals_created": counts["created"], "signals_duplicate": counts["dup_signals"],

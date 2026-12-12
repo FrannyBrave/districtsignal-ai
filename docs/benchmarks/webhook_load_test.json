@@ -1,0 +1,39 @@
+{
+  "generated_at": "2026-12-12T07:20:35+00:00",
+  "target": "in-process ASGI (FastAPI + SQLite WAL)",
+  "config": {
+    "total_requests": 200,
+    "concurrency": 25,
+    "duplicate_ratio": 0.25,
+    "invalid_sig_ratio": 0.1,
+    "expected_unique_events": 130,
+    "expected_invalid_signatures": 20
+  },
+  "results": {
+    "completed_requests": 200,
+    "transport_errors": 0,
+    "server_5xx_errors": 0,
+    "status_counts": {
+      "200": 180,
+      "401": 20
+    },
+    "unique_created_responses": 130,
+    "duplicate_replayed_responses": 50,
+    "elapsed_seconds": 0.343,
+    "throughput_rps": 582.41,
+    "latency_ms": {
+      "avg": 40.01,
+      "p50": 41.22,
+      "p95": 55.65,
+      "p99": 56.93,
+      "max": 70.64
+    }
+  },
+  "db_integrity": {
+    "expected_unique_events": 130,
+    "stored_webhook_events": 130,
+    "stored_documents": 130,
+    "stored_signals": 130,
+    "idempotency_exact_match": true
+  }
+}
