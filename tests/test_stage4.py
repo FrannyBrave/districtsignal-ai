@@ -7,11 +7,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.deps import get_hubspot_client
-from app.config import Settings, get_settings
+from app.config import get_settings
 from app.integrations.hubspot.client import HubSpotClient
 from app.main import create_app
 from app.services.monitoring import api_call_recorder
-from tests.conftest import make_client, make_settings
+from tests.conftest import make_settings
 from tests.test_stage3 import ADMIN, OWNER, SECRET, hubspot_handler, post_webhook, webhook_payload
 
 

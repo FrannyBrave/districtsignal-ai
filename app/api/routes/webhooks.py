@@ -4,7 +4,9 @@ It never calls Claude (no cost per request) and never writes to HubSpot: signals
 scored and stored. CRM actions still go through /crm/plan -> human approval -> /crm/execute.
 """
 
+import asyncio
 import json
+import sqlite3
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Header, HTTPException, Request
@@ -19,6 +21,7 @@ from app.storage import repository as repo
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
 MAX_BODY_BYTES = 64 * 1024
+_WEBHOOK_WRITE_LOCK = asyncio.Lock()
 
 
 class SignalWebhook(BaseModel):
@@ -46,12 +49,31 @@ async def receive_signals(
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=json.loads(exc.json(include_url=False))) from None
 
-    previous = repo.get_webhook_event(conn, event.event_id)
-    if previous:
-        return {**json.loads(previous["result"]), "duplicate_event": True}
+    async with _WEBHOOK_WRITE_LOCK:
+        previous = repo.get_webhook_event(conn, event.event_id)
+        if previous:
+            return {**json.loads(previous["result"]), "duplicate_event": True}
 
-    result = SignalService(conn, None).ingest_structured(event.document, event.signals,
-                                                         provenance=event.data_provenance)
-    repo.insert_webhook_event(conn, event.event_id, event.source, result)
-    conn.commit()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            previous = repo.get_webhook_event(conn, event.event_id)
+            if previous:
+                conn.rollback()
+                return {**json.loads(previous["result"]), "duplicate_event": True}
+
+            result = SignalService(conn, None).ingest_structured(
+                event.document,
+                event.signals,
+                provenance=event.data_provenance,
+                commit=False,
+            )
+            repo.insert_webhook_event(conn, event.event_id, event.source, result)
+            conn.commit()
+        except sqlite3.IntegrityError:
+            conn.rollback()
+            previous = repo.get_webhook_event(conn, event.event_id)
+            if previous:
+                return {**json.loads(previous["result"]), "duplicate_event": True}
+            raise
+
     return {**result, "event_id": event.event_id, "duplicate_event": False}

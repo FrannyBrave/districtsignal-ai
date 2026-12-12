@@ -81,7 +81,9 @@ def main() -> None:
     work = Path(tempfile.mkdtemp()) / "snapshot.db"
     shutil.copy(args.source_db, work)
     from app.storage.db import connect, init_db
-    conn = connect(str(work)); init_db(conn); conn.close()
+    conn = connect(str(work))
+    init_db(conn)
+    conn.close()
 
     calls = backfill_api_calls(str(work), args.hubspot_log) if args.hubspot_log else 0
     webhook = deliver_n8n_sample(str(work))

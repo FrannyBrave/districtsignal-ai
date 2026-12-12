@@ -1,0 +1,30 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8010:8010"
+    environment:
+      DEMO_MODE: "${DEMO_MODE:-true}"
+      HUBSPOT_ALLOW_WRITES: "${HUBSPOT_ALLOW_WRITES:-false}"
+      CLAUDE_EXTRACTION_ENABLED: "${CLAUDE_EXTRACTION_ENABLED:-false}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["streamlit", "run", "ui/streamlit_app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true"]
+    ports:
+      - "8501:8501"
+    environment:
+      DISTRICTSIGNAL_API_URL: "http://api:8010"
+    depends_on:
+      api:
+        condition: service_healthy

@@ -57,7 +57,7 @@ flowchart LR
 | **Matching and scoring** (`app/services`) | District ID → domain → name+state → fuzzy (≥ 0.92). Scores: relevance 0–40, urgency 0–30, fit 0–30, each with a line-by-line explanation. Off-target signals are capped at cold. |
 | **Routing and CRM sync** | Rules decide the action, owner, priority and due date. Actions are stored as `pending_approval` with the exact payload frozen. Execute runs only approved actions, in dependency order, and only with `HUBSPOT_ALLOW_WRITES=true`. |
 | **HubSpot client** (`app/integrations/hubspot`) | CRM API `2026-09`, typed errors, bounded retries. A POST that may have reached HubSpot is never repeated blindly: it is reconciled first, by domain or by a `DSREF` token in the note or task body. Every call's method, path with record IDs stripped, status and latency is recorded. |
-| **Webhook and n8n** | HMAC-SHA256 over `timestamp.body`, a 5-minute replay window, a 64 KB limit, and an idempotent `event_id`. The n8n workflow is in `n8n/`. |
+| **Webhook and n8n** | HMAC-SHA256 over `timestamp.body`, a 5-minute replay window, a 64 KB limit, and atomic `event_id` idempotency (`SQLite WAL` + `BEGIN IMMEDIATE` transaction guard) so concurrent redeliveries never produce 500s or duplicate signals. The n8n workflow is in `n8n/`. |
 | **Monitoring** | `/monitoring/summary`: workflow runs, per-endpoint HubSpot latency (avg and p95), errors and retries, Claude tokens and cost, webhook deliveries, failures. |
 | **UI** (`ui/`) | Streamlit, four views. It only calls the API, so all logic stays in the backend. |
 | **Public demo mode** | `DEMO_MODE=true` forces every credential and live switch off, rebuilds a temp DB from the recorded snapshot, and returns 403 for any non-GET request. |
@@ -69,7 +69,7 @@ Full API reference and design notes: [docs/architecture.md](docs/architecture.md
 | Kind | What it covers |
 |---|---|
 | 🟢 **Live-verified** | Real calls to Claude and to a HubSpot **developer test account**, run once each with explicit approval, and checked afterwards with read-only GETs. Real n8n runs locally. |
-| 🧪 **Mocked tests** | `pytest`: 138 tests. HubSpot and Claude are replaced with mock transports and fakes, so there are no network calls and no cost. |
+| 🧪 **Mocked tests & CI** | `pytest`: **140 tests** automated on push/PR via [`.github/workflows/ci.yml`](.github/workflows/ci.yml) alongside Ruff linting, `pip-audit`, and the concurrent webhook load & idempotency gate. HubSpot and Claude are replaced with mock transports and fakes, so there are no network calls and no cost. |
 | 📼 **Recorded demonstration** | The public demo replays the database state produced by the live runs: real extraction output, real HubSpot object IDs and latencies. It makes no calls. Owner and reviewer IDs are pseudonymized. |
 | ⚪ **Simulated business impact** | None claimed. All districts, documents and dollar values are synthetic, and no pipeline or revenue numbers are presented. |
 
@@ -103,10 +103,12 @@ Full API reference and design notes: [docs/architecture.md](docs/architecture.md
 - HubSpot received GETs only.
 - This run exposed a monitoring bug: the call recorder was blocked by a request's open DB transaction. It was fixed, with a regression test.
 
-**Tests (🧪):** `pytest`: **138 passed**. Mutation checks confirmed the tests catch:
-- unsafe retries;
-- a skipped webhook signature check;
-- a missing demo write block.
+**Tests & Concurrent Webhook Load Benchmark (🧪):**
+- `pytest`: **140 passed** (including mutation checks for unsafe retries, skipped webhook signature checks, and missing demo write blocks, plus concurrent duplicate-burst regression tests).
+- **Concurrent HMAC webhook load test** (`scripts/load_test_webhooks.py`, 200 signed requests, concurrency 25, 25% concurrent duplicate `event_id` bursts, 10% invalid HMAC signatures; saved in [`docs/benchmarks/webhook_load_test.json`](docs/benchmarks/webhook_load_test.json)):
+  - **Throughput:** **582.4 req/s** (`0.343s`), **0 × 5xx** (`180 × 200 OK`, `20 × 401 Unauthorized`).
+  - **Latency:** **avg 40.0 ms**, **p50 41.2 ms**, **p95 55.7 ms**, **p99 56.9 ms**.
+  - **Race-condition idempotency:** **130/130** unique events stored cleanly (`130` `webhook_events`, `130` `documents`, `130` `signals`), **50/50** concurrent duplicates replayed with `duplicate_event: true`.
 
 ## Setup
 
@@ -114,6 +116,16 @@ Full API reference and design notes: [docs/architecture.md](docs/architecture.md
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 pytest
+python scripts/load_test_webhooks.py --in-process --total-requests 200 --concurrency 25 --check-gates
+```
+
+**Docker & Docker Compose (API on `:8010` + Streamlit UI on `:8501`, safe `DEMO_MODE=true` default):**
+
+```bash
+docker build -t districtsignal-ai .
+docker run -p 8010:8010 districtsignal-ai          # /health + /docs on port 8010
+# Or run both API and Streamlit console together:
+docker compose up --build
 ```
 
 **Public demo (no credentials, no cost):** run `streamlit run ui/streamlit_app.py`. With no
@@ -154,5 +166,4 @@ needs no secrets. To refresh the recorded data, run `python scripts/build_demo_s
   monitoring data doesn't include them.
 - **n8n runs locally only.** The workflow was run with the n8n CLI on one machine; it hasn't been tested on a
   hosted n8n instance. Approval and execution stay manual by design.
-- **No load testing.** HubSpot rate limits are handled through `Retry-After`, but the system hasn't been
-  tested under load.
+- **Single-node load scope.** Inbound HMAC webhook concurrency and race-condition idempotency are benchmarked in-process against SQLite WAL (200 requests, concurrency 25), but live upstream HubSpot rate-limit load and multi-node distributed scaling haven't been benchmarked.
