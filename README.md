@@ -1,19 +1,19 @@
 # DistrictSignal
 
 [![DistrictSignal CI](https://github.com/FrannyBrave/districtsignal-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrannyBrave/districtsignal-ai/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-140%20passed-2ea44f)](https://github.com/FrannyBrave/districtsignal-ai/actions/workflows/ci.yml)
-[![License: view-only, all rights reserved](https://img.shields.io/badge/license-view--only%20%7C%20all%20rights%20reserved-lightgrey)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-146%20passed-2ea44f)](https://github.com/FrannyBrave/districtsignal-ai/actions/workflows/ci.yml)
+[![License: Portfolio Review](https://img.shields.io/badge/license-portfolio%20review-lightgrey)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Claude API](https://img.shields.io/badge/Claude-API-c4a484)](https://docs.anthropic.com/)
 [![n8n](https://img.shields.io/badge/n8n-workflow-EA4B71?logo=n8n&logoColor=white)](n8n/districtsignal-signal-intake.json)
 [![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](Dockerfile)
 
-Public school-district documents name a purchase long before a rep hears about it, and retyping them into the CRM creates duplicate companies. DistrictSignal extracts the buying signal, matches it to the HubSpot account, scores it, and prepares the company, note, and task. A rep approves every write. HubSpot changes only after that approval.
+Public school-district documents name a purchase long before a rep hears about it, and retyping them into the CRM creates duplicate companies. DistrictSignal extracts the buying signal, matches it to the HubSpot account, scores it, enriches K-12 buyer personas, and prepares the company, note, and task. A rep approves every write. HubSpot changes only after that approval.
 
-**[Live demo → districtsignal-ai.streamlit.app](https://districtsignal-ai.streamlit.app)**
+**[Live demo -> districtsignal-ai.streamlit.app](https://districtsignal-ai.streamlit.app)**
 
-Read-only, on synthetic districts. Claude extractions and HubSpot results are recorded from a developer test account. No credentials. No client results.
+Runs on synthetic K-12 districts with recorded Claude extractions and HubSpot results from a developer test account. The backend API is strictly read-only, and the CRM Action Center includes an interactive browser sandbox so visitors can test approvals, rejections, and simulated HubSpot execution safely with zero live writes.
 
 [![Live demo walkthrough: the GTM dashboard ranks synthetic districts, the view scrolls through buying signals, Account and Signal Intelligence opens Lakeshore County Schools with its score breakdown, then the CRM approval queue and integration monitoring](docs/demo/districtsignal-demo.gif)](https://districtsignal-ai.streamlit.app)
 
@@ -23,18 +23,22 @@ Read-only, on synthetic districts. Claude extractions and HubSpot results are re
 | **CRM Action Center** | **Integration & Monitoring** |
 | ![CRM Action Center: the queue of HubSpot companies, notes, and tasks waiting for a person to approve or reject](docs/screenshots/3-crm-action-center.png) | ![Integration and monitoring: HubSpot latency, Claude cost, workflow runs, and webhook deliveries](docs/screenshots/4-integration-monitoring.png) |
 
+## Why I built this
+
+In my Business Systems and Revenue Operations work, the hardest CRM problems were never about missing dashboards. They happened upstream when buying signals lived in unstructured documents or side spreadsheets, manual re-entry created duplicate accounts, and automated workflows pushed noisy data straight into HubSpot or Salesforce without a human check. I built DistrictSignal to demonstrate how a practical RevOps system should bridge AI extraction and CRM operations: verifiable quotes tied back to source documents, deterministic deduplication and scoring rules, and an approval queue that keeps reps in control of every write.
+
 ## Who it is for
 
-Revenue teams, RevOps, and HubSpot agencies. The reference set is synthetic K-12 material: an RFP on a procurement portal, a budget line in board minutes, a state grant award. The job is the same wherever the buying signal lives in a document rather than a form fill: match it to the CRM account, judge whether it matters, and assign a follow-up before the deadline.
+K-12 EdTech revenue teams, RevOps analysts, and sales operations teams. The reference set is synthetic K-12 material: an RFP on a procurement portal, a budget line in board minutes, and a state grant award. The pattern applies wherever buying signals live in documents rather than inbound form fills: match to the CRM account, score relevance and urgency, enrich likely buyer personas, and assign follow-up before the deadline.
 
 ## What you get
 
-1. Structured buying signals extracted from documents.
-2. Each signal matched to a district account.
-3. A score for relevance, urgency, and fit, with a line-by-line explanation.
-4. An owner, priority, and due date.
-5. The exact HubSpot company, note, and task that would be created.
-6. A queue that waits for a person to approve or reject each write.
+1. Structured buying signals extracted from documents with verbatim source quotes.
+2. Each signal matched to a district account (ID, domain, normalized name+state, fuzzy match).
+3. Transparent 0-100 scoring across Relevance (0-40), Urgency (0-30), and Opportunity Fit (0-30), with Hot (70+), Warm (45-69), and Cold (<45 or off-target) tiers.
+4. Deterministic K-12 GTM enrichment (district size segment, estimated EdTech budget band, likely buying committee titles, and fiscal cycle).
+5. Exact HubSpot company, note, and task payloads frozen for human review.
+6. An interactive approval queue (and safe browser sandbox in the hosted demo) that blocks duplicate writes.
 
 ## Human approval
 
@@ -43,8 +47,6 @@ Three controls sit on the path to HubSpot:
 - **Signed webhooks.** An automation such as n8n can submit a signal only with a valid HMAC-SHA256 signature over `timestamp.body` (`X-DistrictSignal-Timestamp` and `X-DistrictSignal-Signature`). Stale deliveries (default window 5 minutes), bodies over 64 KB, and repeats of the same `event_id` are rejected. A repeat returns the stored result.
 - **A person approves the write.** Planning stores each company, note, and task as `pending_approval` with the payload frozen. Execute sends only approved actions, in dependency order, and only when `HUBSPOT_ALLOW_WRITES=true`.
 - **Duplicates stay one record.** The same account, document, or signal is kept once. Planning the same follow-up again does not create a second company, note, or task. A POST that may have reached HubSpot is reconciled by domain, or by a `DSREF` token in the note or task, before any retry.
-
-Point the app at the documents a team already watches and at a HubSpot sandbox or developer test account. Reps approve or reject in the queue. This repository is that loop on synthetic documents.
 
 ## Architecture
 
@@ -58,24 +60,23 @@ flowchart LR
   N -->|POST /webhooks/signals| W[Webhook<br/>signature, replay window, event_id]
   X --> M[Match district to account<br/>ID, domain, name+state, fuzzy]
   W --> M
-  M --> S[Score<br/>relevance, urgency, fit to tier]
+  M --> S[Score & enrich<br/>relevance, urgency, fit, buyer personas]
   S --> R[Route<br/>owner, priority, due date]
   R -->|POST /crm/plan| Q[(crm_actions<br/>pending_approval)]
   Q -->|human approve / reject| Q
   Q -->|POST /crm/execute| H[HubSpot<br/>company, note, task]
   H -.->|ambiguous write| C[Reconcile by domain or<br/>DSREF token before any retry]
-  DB[(SQLite: districts, signals, scores,<br/>actions, runs, api_calls, webhooks)] --- UI[Streamlit console<br/>4 views, API client only]
+  DB[(SQLite: districts, signals, scores,<br/>actions, runs, api_calls, webhooks)] --- UI[Streamlit console<br/>4 views + interactive demo sandbox]
 ```
 
 | Layer | What it does |
 |---|---|
-| **Claude extraction** (`app/integrations/claude`) | Official `anthropic` SDK, structured outputs from a Pydantic schema, model `claude-sonnet-5-5`. Every claim needs a verbatim evidence quote. The worst-case cost of a call is checked against the run budget (`CLAUDE_RUN_BUDGET_USD`, default $0.50) before the call. Duplicate document text is not sent again. |
-| **Matching and scoring** (`app/services`) | District ID, then domain, then name + state, then fuzzy name + state at 0.92. Relevance 0–40, urgency 0–30, fit 0–30, each with an explanation. Hot is 70 and above, warm is 45 and above. Off-target signals are capped at cold and produce no CRM activity. |
+| **Claude extraction** (`app/integrations/claude`) | Official `anthropic` SDK, structured outputs from a Pydantic schema, model `claude-sonnet-5-5`. Every claim requires a verbatim evidence quote, and the system prompt treats document text strictly as untrusted data to resist prompt injection. Worst-case cost is checked against `CLAUDE_RUN_BUDGET_USD` (default $0.50) before calling. |
+| **Matching, scoring & enrichment** (`app/services`) | District ID, domain, name + state, then fuzzy name + state at 0.92. Relevance 0-40, urgency 0-30, fit 0-30, each with an explanation. Hot is 70+, warm is 45-69, off-target signals are capped at cold. `enrichment.py` derives K-12 size bands, budget benchmarks, and buying-committee titles. |
 | **Routing and CRM sync** | Rules set the action, owner, priority, and due date. Execute follows approval order: company, then note and task. |
-| **HubSpot client** (`app/integrations/hubspot`) | CRM API `2026-09` (`HUBSPOT_API_VERSION`). Typed errors, bounded retries. A 429 or an idempotent 5xx can retry; a 403 does not. Calls log method, path with record IDs stripped, status, and latency. |
-| **Monitoring** | `GET /monitoring/summary`: workflow runs, per-endpoint HubSpot latency (avg and p95), errors and retries, Claude tokens and cost, webhook deliveries, failures. |
-| **UI** (`ui/`) | Streamlit, four views: GTM Dashboard, Account & Signal Intelligence, CRM Action Center, Integration & Monitoring. The UI only calls the API. |
-| **Public demo mode** | `DEMO_MODE=true` clears every credential and live switch, rebuilds a temp database from `data/demo/demo_snapshot.sql`, and returns 403 for any non-GET request. |
+| **HubSpot client** (`app/integrations/hubspot`) | CRM API `2026-09` (`HUBSPOT_API_VERSION`). Typed errors, bounded retries. A 429 or idempotent 5xx can retry; a 403 does not. Calls log method, path with record IDs stripped, status, and latency. |
+| **Monitoring** | `GET /monitoring/summary`: workflow runs, per-endpoint HubSpot latency (avg and p95), errors and retries, Claude tokens and cost, webhook deliveries, failures, plus operational charts in the UI. |
+| **UI & Demo Sandbox** (`ui/`) | Streamlit with four views (GTM Dashboard, Account & Signal Intelligence, CRM Action Center, Integration & Monitoring). In `DEMO_MODE=true`, the backend API stays strictly read-only (403 on all writes) while `ui/sandbox.py` gives each visitor an isolated in-session sandbox to test approvals and simulated execution. |
 
 API reference, routing table, and error codes: [docs/architecture.md](docs/architecture.md).
 
@@ -84,16 +85,17 @@ API reference, routing table, and error codes: [docs/architecture.md](docs/archi
 | Kind | What it covers |
 |---|---|
 | Live-verified | One approved run against Claude, and HubSpot writes on a developer test account, checked afterwards with read-only GETs. The n8n workflow was run locally with the n8n CLI. |
-| Tests and CI | `pytest`: **140 passed**. [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs Ruff, that suite, `pip-audit --strict`, and the concurrent webhook load gate on push and pull request. HubSpot and Claude are fakes, so CI makes no network calls and spends nothing. |
-| Recorded demo | The public demo replays `data/demo/demo_snapshot.sql`: extraction output, HubSpot object IDs, and latencies from those live runs. It makes no calls. Owner and reviewer IDs in the snapshot are pseudonymized. |
+| Tests and CI | `pytest`: **146 passed**. [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs Ruff, pytest, the offline Claude extraction & quote-grounding gate (`scripts/eval_extraction.py --check-gates`), `pip-audit --strict`, and the concurrent webhook load gate on push and pull request. |
+| Recorded demo | The public demo replays `data/demo/demo_snapshot.sql`: extraction output, HubSpot object IDs, and latencies from those live runs. Owner and reviewer IDs are pseudonymized. |
 | Business impact | None claimed. Districts, documents, and dollar values are synthetic. |
 
-**Claude extraction (one approved run, 2026-12-04, stored in the demo snapshot)**
+**Claude extraction & quote grounding (reproducible offline via [`scripts/eval_extraction.py`](scripts/eval_extraction.py) and [`evals/ground_truth.json`](evals/ground_truth.json))**
 
-- Model `claude-sonnet-5-5`: 5 documents produced 6 signals (5 stored, 1 duplicate).
-- The recorded field check against ground truth written from the source text was **39/39**. A vague "Q1 2027" is stored with `deadline: null`.
-- 8,331 input tokens and 1,343 output tokens. Cost **$0.0301** (snapshot total $0.030092) against a $0.50 cap. Per-document latency in the snapshot is 2.3–3.3 s.
-- An off-target food-services RFP that had scored warm is capped at cold.
+- Model `claude-sonnet-5-5` (recorded run 2026-12-04): 5 documents produced 6 signals (5 stored, 1 duplicate).
+- **54/54 structured fields** match `evals/ground_truth.json` (signal type, district, state, reference ID, product categories, dollar value, deadline, funding source, and duplicate flag). A vague "Q1 2027" is stored with `deadline: null`.
+- **6/6 verbatim evidence quotes** verified as exact substrings of their source documents in `data/synthetic/documents.json`.
+- 8,331 input tokens and 1,343 output tokens. Cost **$0.0301** (snapshot total $0.030092) against a $0.50 cap. Per-document latency in the snapshot is 2.3-3.3 s.
+- An off-target food-services RFP that scored warm is capped at cold.
 
 **HubSpot (developer test account, each write authorized)**
 
@@ -114,7 +116,7 @@ The workflow in `n8n/districtsignal-signal-intake.json` was imported and execute
 
 200 signed requests, concurrency 25, 25% duplicate `event_id`s, 10% invalid signatures:
 
-- **582.4 req/s** in 0.343 s. **0** transport errors and **0** 5xx (`180` × 200, `20` × 401).
+- **582.4 req/s** in 0.343 s. **0** transport errors and **0** 5xx (`180` x 200, `20` x 401).
 - Latency: avg 40.0 ms, p50 41.2 ms, p95 55.7 ms, p99 56.9 ms.
 - Idempotency: **130/130** unique events stored (`webhook_events`, `documents`, and `signals`), **50/50** duplicates returned as replays.
 
@@ -128,6 +130,7 @@ Python 3.11 or newer (`requires-python` in `pyproject.toml`). GitHub Actions and
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 pytest
+python scripts/eval_extraction.py --check-gates
 python scripts/load_test_webhooks.py --in-process --total-requests 200 --concurrency 25 --check-gates
 ```
 
@@ -139,7 +142,7 @@ docker run -p 8010:8010 districtsignal-ai          # /health and /docs on port 8
 docker compose up --build                          # API on :8010, Streamlit on :8501
 ```
 
-**Local demo (no credentials, no cost).** With `DISTRICTSIGNAL_API_URL` unset, the UI runs the API in-process in demo mode:
+**Local demo (no credentials, no cost).** With `DISTRICTSIGNAL_API_URL` unset, the UI runs the API in-process in demo mode with the interactive browser sandbox:
 
 ```bash
 streamlit run ui/streamlit_app.py
@@ -172,7 +175,7 @@ npx n8n execute --id=<imported workflow id>      # or open the editor with npx n
 
 ## Known limitations
 
-- **Synthetic data only.** There is no live source of district documents. A signal stores one deadline, so a secondary date such as a questions deadline is dropped.
+- **Synthetic data only.** There is no live scraper of district procurement portals. Enrichment attributes (size band, budget benchmarks, buying committee) are deterministically derived from synthetic district attributes. A signal stores one deadline, so a secondary date such as a questions deadline is dropped.
 - **Single-node auth.** Storage is SQLite. API access is one shared admin key. There are no user accounts or role-based approvals.
 - **Partial monitoring history.** The demo's HubSpot metrics were rebuilt from the server log of the live write session. The first 403 and the later direct owner/country update are not in that log.
 - **n8n is local.** The workflow was run with the n8n CLI on one machine. It has not been tested on a hosted n8n instance. Approval and execution stay manual.
@@ -180,10 +183,6 @@ npx n8n execute --id=<imported workflow id>      # or open the editor with npx n
 
 ## License
 
-Copyright (c) 2026 Francesca (GitHub: FrannyBrave). All rights reserved.
+Copyright (c) 2026 Francesca Djoufack (GitHub: [FrannyBrave](https://github.com/FrannyBrave)). All rights reserved.
 
-This code is public for viewing and evaluation only. No permission is granted to copy, modify, distribute, sublicense, or use it commercially without a written license from the copyright holder.
-
-Commercial, white-label, and agency licensing is available on request. Contact via the GitHub profile: https://github.com/FrannyBrave
-
-The full notice is in [LICENSE](LICENSE).
+This repository is shared publicly for portfolio review, hiring evaluation, and educational inspection. See [LICENSE](LICENSE) for details.

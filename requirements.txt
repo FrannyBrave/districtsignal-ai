@@ -4,3 +4,4 @@ httpx~=0.29
 pydantic-settings~=2.16
 anthropic~=2.17
 streamlit~=1.68
+pillow>=13.0.0

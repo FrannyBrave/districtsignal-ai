@@ -12,7 +12,7 @@ from app.integrations.hubspot.client import HubSpotClient
 from app.main import create_app
 from app.services.monitoring import api_call_recorder
 from tests.conftest import make_settings
-from tests.test_stage3 import ADMIN, OWNER, SECRET, hubspot_handler, post_webhook, webhook_payload
+from tests.test_crm_sync_and_webhooks import ADMIN, OWNER, SECRET, hubspot_handler, post_webhook, webhook_payload
 
 
 # ---------- demo mode ----------

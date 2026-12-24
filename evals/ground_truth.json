@@ -1,0 +1,105 @@
+{
+  "dataset": "DistrictSignal extraction ground truth v1",
+  "source_documents": "data/synthetic/documents.json",
+  "recorded_snapshot": "data/demo/demo_snapshot.sql",
+  "recorded_model": "claude-sonnet-5-5",
+  "recorded_date": "2026-12-04",
+  "notes": "Ground-truth labels written directly from the five synthetic documents in data/synthetic/documents.json. Vague dates such as 'Q1 2027' must be null, and every evidence quote must appear verbatim inside the source document text.",
+  "expected_signals": [
+    {
+      "document_id": "SYN-DOC-001",
+      "signal_type": "rfp",
+      "district_name": "Westbrook Unified School District",
+      "district_state": "AZ",
+      "reference_id_contains": "2027-014",
+      "product_categories": [
+        "literacy_curriculum",
+        "assessment",
+        "professional_development",
+        "edtech_platform"
+      ],
+      "estimated_value_usd": 1200000,
+      "deadline": "2027-01-15",
+      "funding_source": null,
+      "expect_duplicate": false
+    },
+    {
+      "document_id": "SYN-DOC-002",
+      "signal_type": "grant_award",
+      "district_name": "Summit Valley Public Schools",
+      "district_state": "CO",
+      "reference_id_contains": null,
+      "product_categories": [
+        "intervention",
+        "edtech_platform",
+        "professional_development"
+      ],
+      "estimated_value_usd": 850000,
+      "deadline": "2027-06-30",
+      "funding_source": "Colorado Department of Education Math Acceleration Grant",
+      "expect_duplicate": false
+    },
+    {
+      "document_id": "SYN-DOC-003",
+      "signal_type": "rfp",
+      "district_name": "Oakridge Independent School District",
+      "district_state": "TX",
+      "reference_id_contains": "27-031",
+      "product_categories": [
+        "food_services"
+      ],
+      "estimated_value_usd": 4500000,
+      "deadline": "2026-12-30",
+      "funding_source": null,
+      "expect_duplicate": false
+    },
+    {
+      "document_id": "SYN-DOC-004",
+      "signal_type": "rfp",
+      "district_name": "Westbrook Unified School District",
+      "district_state": "AZ",
+      "reference_id_contains": "2027-014",
+      "product_categories": [
+        "literacy_curriculum",
+        "assessment",
+        "professional_development",
+        "edtech_platform"
+      ],
+      "estimated_value_usd": 1200000,
+      "deadline": "2027-01-15",
+      "funding_source": null,
+      "expect_duplicate": true
+    },
+    {
+      "document_id": "SYN-DOC-005",
+      "signal_type": "budget_allocation",
+      "district_name": "Lakeshore County Schools",
+      "district_state": "GA",
+      "reference_id_contains": null,
+      "product_categories": [
+        "assessment",
+        "devices_hardware",
+        "professional_development"
+      ],
+      "estimated_value_usd": 2300000,
+      "deadline": null,
+      "funding_source": "FY2027 budget",
+      "expect_duplicate": false
+    },
+    {
+      "document_id": "SYN-DOC-005",
+      "signal_type": "planned_procurement",
+      "district_name": "Lakeshore County Schools",
+      "district_state": "GA",
+      "reference_id_contains": null,
+      "product_categories": [
+        "assessment",
+        "literacy_curriculum"
+      ],
+      "estimated_value_usd": null,
+      "deadline": null,
+      "funding_source": "FY2027 budget",
+      "expect_duplicate": false
+    }
+  ]
+}
