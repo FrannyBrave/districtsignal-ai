@@ -214,6 +214,71 @@ def fmt_ts(value: str | None) -> str:
     return value.replace("T", " ").replace("+00:00", " UTC")
 
 
+def fmt_ts_short(value: str | None) -> str:
+    if not value:
+        return "-"
+    return value.replace("T", " ")[:16]
+
+
+STAT_LABELS = {
+    "succeeded": "Succeeded",
+    "failed": "Failed",
+    "waiting": "Waiting",
+    "reconciled": "Reconciled",
+    "needs_reconciliation": "Needs Reconciliation",
+    "signals_considered": "Signals Reviewed",
+    "actions_created": "Actions Created",
+    "actions_already_planned": "Already Planned",
+    "changed": "Scores Updated",
+    "processed": "Processed",
+    "skipped": "Skipped",
+    "dup_content": "Duplicate Docs",
+    "created": "Created",
+    "dup_signals": "Duplicate Signals",
+    "unmatched": "Unmatched",
+    "budget_usd": "Budget Cap",
+    "cost_usd": "AI Cost",
+    "input_tokens": "Input Tokens",
+    "output_tokens": "Output Tokens",
+    "hubspot_companies": "HubSpot Companies",
+    "matched": "Matched",
+    "received": "Received",
+    "stored": "Stored",
+    "duplicates": "Duplicates",
+    "invalid": "Invalid",
+    "document_id": "Document",
+    "status": "Status",
+    "signals_created": "Signals Created",
+    "signals_duplicate": "Duplicate Signals",
+    "signals_unmatched_district": "Unmatched Districts",
+}
+
+CATEGORY_LABELS = {
+    "literacy_curriculum": "Literacy Curriculum",
+    "math_curriculum": "Math Curriculum",
+    "assessment": "Assessment",
+    "intervention": "Intervention",
+    "professional_development": "Professional Development",
+    "food_services": "Food Services",
+    "facilities": "Facilities",
+    "transportation": "Transportation",
+    "hardware": "Hardware",
+    "special_education": "Special Education",
+    "student_services": "Student Services",
+    "edtech_platform": "EdTech Platform",
+}
+
+
+def fmt_explanation(line: str) -> str:
+    """Replace snake_case category keys and lowercase tier tags in score explanations."""
+    text = line
+    for raw, clean in CATEGORY_LABELS.items():
+        text = text.replace(raw, clean)
+    for raw, clean in (("→ hot.", "→ Hot."), ("→ warm.", "→ Warm."), ("→ cold.", "→ Cold."), ("capped at cold:", "capped at Cold:")):
+        text = text.replace(raw, clean)
+    return text
+
+
 def fmt_run_stats(stats: dict | None) -> str:
     if not stats:
         return "-"
@@ -221,9 +286,11 @@ def fmt_run_stats(stats: dict | None) -> str:
     for k, v in stats.items():
         if k == "run_id" or isinstance(v, (dict, list)):
             continue
-        label = k.replace("_", " ")
+        label = STAT_LABELS.get(k, k.replace("_", " ").title())
         if k.endswith("_usd") and isinstance(v, (int, float)):
             parts.append(f"{label}: ${v:.4f}")
+        elif k == "status" and isinstance(v, str):
+            parts.append(f"{label}: {v.replace('_', ' ').title()}")
         else:
             parts.append(f"{label}: {v}")
     return " · ".join(parts) if parts else "-"
@@ -475,8 +542,8 @@ def intelligence() -> None:
             cols[1].metric("Urgency", f"{score.get('urgency', '-')}/30")
             cols[2].metric("Opportunity Fit", f"{score.get('opportunity_fit', '-')}/30")
             for line in score.get("explanation", []):
-                st.markdown(f"- {line}")
-            cats = [c.replace("_", " ").title() for c in s["product_categories"]]
+                st.markdown(f"- {fmt_explanation(line)}")
+            cats = [CATEGORY_LABELS.get(c, c.replace("_", " ").title()) for c in s["product_categories"]]
             meta = {
                 "Categories": ", ".join(cats),
                 "Deadline": s["deadline"],
@@ -511,7 +578,8 @@ def action_center() -> None:
     if in_sandbox and sandbox is not None:
         if c[0].button("Plan actions (idempotent)", help="Re-run routing over scored signals"):
             res = sandbox.plan()
-            st.info(res["message"])
+            st.session_state["sandbox_plan_msg"] = res["message"]
+            st.rerun()
         approved_count = sandbox.counts_by_status().get("approved", 0)
         if c[1].button(
             f"Execute approved ({approved_count})",
@@ -520,11 +588,20 @@ def action_center() -> None:
             help="Simulate HubSpot API writes in dependency order for approved actions",
         ):
             res = sandbox.execute()
-            st.success(f"Simulated {len(res['succeeded'])} HubSpot write(s) in dependency order.")
-            st.json(res, expanded=False)
+            st.session_state["sandbox_exec_result"] = res
+            st.rerun()
         if c[2].button("Reset sandbox", help="Restore initial demo snapshot queue"):
             sandbox.reset()
+            st.session_state.pop("sandbox_exec_result", None)
+            st.session_state.pop("sandbox_plan_msg", None)
             st.rerun()
+
+        if "sandbox_plan_msg" in st.session_state:
+            st.info(st.session_state.pop("sandbox_plan_msg"))
+        if "sandbox_exec_result" in st.session_state:
+            exec_res = st.session_state.pop("sandbox_exec_result")
+            st.success(f"Simulated {len(exec_res['succeeded'])} HubSpot write(s) in dependency order.")
+            st.json(exec_res, expanded=False)
     else:
         if c[0].button("Plan actions (read-only)", help="Route scored signals into proposals"):
             run(lambda: api.post("/crm/plan"), "Planned")
@@ -553,25 +630,38 @@ def action_center() -> None:
             "action_label": fmt_label(ACTION_TYPE_LABELS, a["action_type"]),
             "district_label": district_names.get(a["district_id"], a["district_id"]),
             "route_label": fmt_label(ROUTE_LABELS, a["route"]),
-            "executed_label": fmt_ts(a["executed_at"]),
+            "hubspot_label": a["hubspot_object_id"] or "-",
+            "reviewer_label": a["reviewed_by"] or "-",
+            "executed_label": fmt_ts_short(a["executed_at"]),
+            "error_label": a["last_error"] or "None",
         })
+    has_any_error = any(a.get("last_error") for a in actions)
+    action_cols = {
+        "id": "#",
+        "status_label": "Status",
+        "action_label": "Action",
+        "district_label": "District",
+        "route_label": "Route",
+        "hubspot_label": "HubSpot ID",
+        "attempts": "Tries",
+        "reviewer_label": "Reviewer",
+        "executed_label": "Executed (UTC)",
+    }
+    if has_any_error:
+        action_cols["error_label"] = "Last Error"
     table(
         action_rows,
-        {
-            "id": "#",
-            "status_label": "Status",
-            "action_label": "Action",
-            "district_label": "District",
-            "route_label": "Route",
-            "hubspot_object_id": "HubSpot ID",
-            "attempts": "Attempts",
-            "reviewed_by": "Reviewed By",
-            "executed_label": "Executed At",
-            "last_error": "Last Error",
-        },
+        action_cols,
         column_config={
-            "District": st.column_config.TextColumn(width="medium"),
-            "Last Error": st.column_config.TextColumn(width="medium"),
+            "#": st.column_config.NumberColumn(width="small"),
+            "Tries": st.column_config.NumberColumn(width="small"),
+            "Status": st.column_config.TextColumn(width="small"),
+            "Action": st.column_config.TextColumn(width="small"),
+            "Route": st.column_config.TextColumn(width="small"),
+            "HubSpot ID": st.column_config.TextColumn(width="small"),
+            "Reviewer": st.column_config.TextColumn(width="small"),
+            "Executed (UTC)": st.column_config.TextColumn(width="small"),
+            "Last Error": st.column_config.TextColumn(width="large"),
         },
     )
 
@@ -624,6 +714,8 @@ def action_center() -> None:
                 st.caption(f"Dependency: runs after action #{a['depends_on']} succeeds.")
             if a.get("review_note"):
                 st.caption(f"Review note: {a['review_note']}")
+            if a.get("last_error"):
+                st.warning(f"Last error: {a['last_error']}")
             st.json(a["payload"], expanded=False)
             st.caption(
                 f"Reviewed by: {a['reviewed_by'] or '-'} ({fmt_ts(a['reviewed_at'])}) · "
@@ -735,7 +827,19 @@ def monitoring() -> None:
     )
 
     st.subheader("Recorded Failures")
-    table(m["failures"], {"kind": "Kind", "when": "When", "what": "What", "detail": "Detail"})
+    failure_rows = [
+        {
+            **f,
+            "kind_label": f["kind"].replace("_", " ").title(),
+            "when_label": fmt_ts(f["when"]),
+        }
+        for f in m["failures"]
+    ]
+    table(
+        failure_rows,
+        {"kind_label": "Kind", "when_label": "When", "what": "What", "detail": "Detail"},
+        column_config={"Detail": st.column_config.TextColumn(width="large")},
+    )
 
     st.subheader("Webhook Activity (n8n -> /webhooks/signals)")
     webhook_rows = []
