@@ -25,7 +25,7 @@ Runs on synthetic K-12 districts with recorded Claude extractions and HubSpot re
 
 ## Why I built this
 
-The hardest CRM problems are never about missing dashboards. They happen upstream when buying signals live in unstructured documents or side spreadsheets, where manual re-entry created duplicate accounts, and automated workflows pushed noisy data straight into HubSpot or Salesforce without a human check. I built DistrictSignal to demonstrate how a practical RevOps system should bridge AI extraction and CRM operations: verifiable quotes tied back to source documents, deterministic deduplication and scoring rules, and an approval queue that keeps reps in control of every write.
+The hardest CRM problems are rarely about missing dashboards. They happen upstream when buying signals sit buried in public RFPs, board minutes, and grant announcements, where manual entry creates duplicate accounts and unchecked AI workflows push noisy or unverified records straight into HubSpot. I built DistrictSignal to show how AI extraction and CRM operations work together when data reliability comes first: verbatim quotes tied back to source documents, deterministic deduplication and scoring rules, and a human approval queue that keeps revenue teams in control of every write.
 
 ## Who it is for
 
