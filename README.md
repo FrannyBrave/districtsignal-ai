@@ -31,6 +31,10 @@ The hardest CRM problems are rarely about missing dashboards. They happen upstre
 
 K-12 EdTech revenue teams, RevOps analysts, and sales operations teams. The reference set is synthetic K-12 material: an RFP on a procurement portal, a budget line in board minutes, and a state grant award. The pattern applies wherever buying signals live in documents rather than inbound form fills: match to the CRM account, score relevance and urgency, enrich likely buyer personas, and assign follow-up before the deadline.
 
+## Key decision
+
+I made every HubSpot write wait for a rep's approval and kept scoring and deduplication rule-based instead of letting the model decide. It's slower than auto-syncing, but one duplicate or wrong account in the CRM costs a revenue team more trust than a few extra clicks.
+
 ## What you get
 
 1. Structured buying signals extracted from documents with verbatim source quotes.
