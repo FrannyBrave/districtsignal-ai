@@ -40,9 +40,10 @@ I made every HubSpot write wait for a rep's approval and kept scoring and dedupl
 1. Structured buying signals extracted from documents with verbatim source quotes.
 2. Each signal matched to a district account (ID, domain, normalized name+state, fuzzy match).
 3. Transparent 0-100 scoring across Relevance (0-40), Urgency (0-30), and Opportunity Fit (0-30), with Hot (70+), Warm (45-69), and Cold (<45 or off-target) tiers.
-4. Deterministic K-12 GTM enrichment (district size segment, estimated EdTech budget band, likely buying committee titles, and fiscal cycle).
-5. Exact HubSpot company, note, and task payloads frozen for human review.
-6. An interactive approval queue (and safe browser sandbox in the hosted demo) that blocks duplicate writes.
+4. Explainable ML qualification probability (L2-regularized Logistic Regression trained via IRLS on synthetic K-12 pipeline outcomes) with exact additive log-odds & percentage-point feature attributions so sellers see *why* each action is recommended.
+5. Deterministic K-12 GTM enrichment (district size segment, estimated EdTech budget band, likely buying committee titles, and fiscal cycle).
+6. Exact HubSpot company, note, and task payloads frozen for human review — including predictive probability and top feature drivers inside the draft note.
+7. An interactive approval queue (and safe browser sandbox in the hosted demo) that blocks duplicate writes.
 
 ## Human approval
 

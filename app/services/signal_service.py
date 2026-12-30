@@ -21,6 +21,7 @@ from app.integrations.claude.extractor import (
 from app.services.datasets import load_dataset
 from app.services.matching import MatchKey, find_match
 from app.services.normalization import content_hash, normalize_name, normalize_state
+from app.services.predictive_model import DEFAULT_MODEL_PATH, PredictionInput, explain_prediction
 from app.services.runs import tracked_run
 from app.services.scoring import ScoreInput, score_signal
 from app.services.routing import RouteInput, route_signal
@@ -83,6 +84,7 @@ class SignalView(BaseModel):
     is_duplicate: bool
     duplicate_of: int | None
     score: dict | None
+    prediction: dict | None = None
 
 
 class AccountScore(BaseModel):
@@ -122,7 +124,27 @@ def signal_fingerprint(district_ref: str, s: ExtractedSignal) -> str:
     return hashlib.sha256(f"{district_ref}|{s.signal_type}|{anchor}".encode()).hexdigest()[:32]
 
 
-def row_to_signal(row: sqlite3.Row) -> SignalView:
+def _compute_prediction(row: sqlite3.Row, *, today: date | None = None) -> dict | None:
+    if not DEFAULT_MODEL_PATH.exists():
+        return None
+    row_keys = set(row.keys())
+    enrollment = row["district_enrollment"] if "district_enrollment" in row_keys else None
+    hubspot_id = row["district_hubspot_company_id"] if "district_hubspot_company_id" in row_keys else None
+    pred = explain_prediction(
+        PredictionInput(
+            product_categories=json.loads(row["product_categories"]),
+            deadline=row["deadline"],
+            estimated_value_usd=row["estimated_value_usd"],
+            district_enrollment=enrollment,
+            in_crm=bool(hubspot_id),
+            funding_source=row["funding_source"],
+        ),
+        today=today or date.today(),
+    )
+    return pred.model_dump()
+
+
+def row_to_signal(row: sqlite3.Row, *, today: date | None = None) -> SignalView:
     score = None
     if row["total"] is not None:
         score = {
@@ -138,7 +160,8 @@ def row_to_signal(row: sqlite3.Row) -> SignalView:
         product_categories=json.loads(row["product_categories"]),
         estimated_value_usd=row["estimated_value_usd"], deadline=row["deadline"],
         funding_source=row["funding_source"], evidence=row["evidence"],
-        is_duplicate=bool(row["is_duplicate"]), duplicate_of=row["duplicate_of"], score=score,
+        is_duplicate=bool(row["is_duplicate"]), duplicate_of=row["duplicate_of"],
+        score=score, prediction=_compute_prediction(row, today=today),
     )
 
 
@@ -323,11 +346,11 @@ class SignalService:
                      include_duplicates: bool = False) -> list[SignalView]:
         rows = repo.list_signals(self._conn, district_id=district_id, min_score=min_score,
                                  include_duplicates=include_duplicates)
-        return [row_to_signal(r) for r in rows]
+        return [row_to_signal(r, today=self._today) for r in rows]
 
     def get_signal(self, signal_id: int) -> SignalView | None:
         row = repo.get_signal(self._conn, signal_id)
-        return row_to_signal(row) if row else None
+        return row_to_signal(row, today=self._today) if row else None
 
     def account_scores(self, default_owner_id: str | None = None) -> list[AccountScore]:
         """Account score = its highest-scoring non-duplicate signal; the recommendation comes from routing."""

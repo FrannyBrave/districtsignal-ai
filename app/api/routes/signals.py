@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from app.api.deps import DbDep, get_signal_service
 from app.config import get_settings
+from app.services.predictive_model import DEFAULT_MODEL_PATH, ModelArtifact, load_model_artifact
 from app.services.signal_service import AccountScore, ProcessResult, SignalService, SignalView
 from app.storage import repository as repo
 
@@ -44,6 +45,25 @@ def get_signal(service: SignalDep, signal_id: int) -> SignalView:
     if signal is None:
         raise HTTPException(status_code=404, detail=f"Signal {signal_id} not found")
     return signal
+
+
+@router.get("/signals/{signal_id}/prediction")
+def get_signal_prediction(service: SignalDep, signal_id: int) -> dict:
+    """Calibrated qualification probability with exact additive feature explanations."""
+    signal = service.get_signal(signal_id)
+    if signal is None:
+        raise HTTPException(status_code=404, detail=f"Signal {signal_id} not found")
+    if signal.prediction is None:
+        raise HTTPException(status_code=503, detail="Predictive model artifact not trained yet")
+    return {"signal_id": signal_id, "prediction": signal.prediction}
+
+
+@router.get("/models/signal-conversion", response_model=ModelArtifact)
+def get_signal_conversion_model() -> ModelArtifact:
+    """Model card, holdout/CV metrics, baseline comparison, and calibration bins."""
+    if not DEFAULT_MODEL_PATH.exists():
+        raise HTTPException(status_code=503, detail="Predictive model artifact not found")
+    return load_model_artifact()
 
 
 @router.get("/accounts/scores", response_model=list[AccountScore])

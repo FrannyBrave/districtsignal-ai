@@ -121,7 +121,9 @@ def insert_score(conn: sqlite3.Connection, signal_id: int, score: dict[str, Any]
 _TIER_ORDER = "CASE sc.tier WHEN 'hot' THEN 0 WHEN 'warm' THEN 1 WHEN 'cold' THEN 2 ELSE 3 END"
 
 _SIGNAL_SELECT = """
-    SELECT s.*, d.name AS district_name, sc.relevance, sc.urgency, sc.opportunity_fit,
+    SELECT s.*, d.name AS district_name, d.enrollment AS district_enrollment,
+           d.hubspot_company_id AS district_hubspot_company_id,
+           sc.relevance, sc.urgency, sc.opportunity_fit,
            sc.total, sc.tier, sc.explanation, doc.data_provenance
     FROM signals s
     JOIN documents doc ON doc.id = s.document_id

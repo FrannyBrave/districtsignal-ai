@@ -1,0 +1,131 @@
+{
+  "model_version": "1.0.0",
+  "algorithm": "l2_logistic_regression_irls",
+  "data_provenance": "synthetic",
+  "feature_names": [
+    "core_category_fit",
+    "adjacent_category_fit",
+    "off_target_category",
+    "urgency_near_term",
+    "urgency_mid_term",
+    "deadline_missing",
+    "log_estimated_value",
+    "log_enrollment",
+    "in_crm",
+    "has_funding_source"
+  ],
+  "means": [
+    0.514048,
+    0.207076,
+    0.278876,
+    0.28616,
+    0.278876,
+    0.215401,
+    5.468311,
+    3.900085,
+    0.42872,
+    0.491155
+  ],
+  "stds": [
+    0.499803,
+    0.40521,
+    0.448446,
+    0.451965,
+    0.448446,
+    0.4111,
+    0.648391,
+    0.498346,
+    0.494893,
+    0.499922
+  ],
+  "weights": [
+    0.904149,
+    0.236446,
+    -1.221342,
+    0.652976,
+    0.292839,
+    -0.123687,
+    0.515871,
+    0.086493,
+    0.440876,
+    0.479768
+  ],
+  "intercept": 0.032907,
+  "l2_lambda": 1.5,
+  "base_rate": 0.541103,
+  "train_size": 961,
+  "test_size": 239,
+  "holdout_metrics": {
+    "roc_auc": 0.8943,
+    "pr_auc": 0.8951,
+    "brier_score": 0.1259,
+    "log_loss": 0.3924,
+    "ece": 0.0217,
+    "accuracy": 0.8326,
+    "precision": 0.8069,
+    "recall": 0.907,
+    "f1": 0.854,
+    "threshold": 0.5
+  },
+  "cv_metrics": {
+    "folds": 5,
+    "roc_auc_mean": 0.8852,
+    "pr_auc_mean": 0.8821,
+    "brier_score_mean": 0.1317
+  },
+  "baseline_metrics": {
+    "roc_auc": 0.5,
+    "brier_score": 0.2484,
+    "log_loss": 0.69,
+    "base_rate": 0.5411
+  },
+  "calibration_bins": [
+    {
+      "bin_low": 0.0,
+      "bin_high": 0.2,
+      "count": 69,
+      "mean_predicted": 0.0652,
+      "observed_rate": 0.058
+    },
+    {
+      "bin_low": 0.2,
+      "bin_high": 0.4,
+      "count": 19,
+      "mean_predicted": 0.3161,
+      "observed_rate": 0.3158
+    },
+    {
+      "bin_low": 0.4,
+      "bin_high": 0.6,
+      "count": 21,
+      "mean_predicted": 0.5186,
+      "observed_rate": 0.6667
+    },
+    {
+      "bin_low": 0.6,
+      "bin_high": 0.8,
+      "count": 53,
+      "mean_predicted": 0.7157,
+      "observed_rate": 0.717
+    },
+    {
+      "bin_low": 0.8,
+      "bin_high": 1.0,
+      "count": 77,
+      "mean_predicted": 0.8896,
+      "observed_rate": 0.8701
+    }
+  ],
+  "coefficients_by_feature": {
+    "core_category_fit": 0.9041,
+    "adjacent_category_fit": 0.2364,
+    "off_target_category": -1.2213,
+    "urgency_near_term": 0.653,
+    "urgency_mid_term": 0.2928,
+    "deadline_missing": -0.1237,
+    "log_estimated_value": 0.5159,
+    "log_enrollment": 0.0865,
+    "in_crm": 0.4409,
+    "has_funding_source": 0.4798
+  }
+}
