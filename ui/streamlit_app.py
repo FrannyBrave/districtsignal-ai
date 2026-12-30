@@ -543,6 +543,36 @@ def intelligence() -> None:
             cols[2].metric("Opportunity Fit", f"{score.get('opportunity_fit', '-')}/30")
             for line in score.get("explanation", []):
                 st.markdown(f"- {fmt_explanation(line)}")
+            pred = s.get("prediction")
+            if pred:
+                st.divider()
+                st.markdown("**Predictive Qualification Model (Explainable Log-Odds Attribution)**")
+                p_cols = st.columns(3)
+                delta_pp = (pred["probability"] - pred["base_rate"]) * 100
+                p_cols[0].metric(
+                    "Predicted Probability",
+                    f"{pred['probability']:.0%}",
+                    f"{delta_pp:+.0f} pp vs base",
+                )
+                p_cols[1].metric("Base Rate", f"{pred['base_rate']:.0%}")
+                p_cols[2].metric("Confidence", pred["confidence_band"].title())
+                st.info(pred["seller_summary"])
+                contrib_rows = [
+                    {
+                        "Feature": c["label"],
+                        "Impact (pp)": c["pp_impact"],
+                        "Log-Odds": round(c["log_odds_contribution"], 3),
+                        "Direction": c["direction"].title(),
+                    }
+                    for c in pred.get("contributions", [])
+                    if abs(c["pp_impact"]) >= 0.5
+                ]
+                if contrib_rows:
+                    st.dataframe(contrib_rows, use_container_width=True, hide_index=True)
+                st.caption(
+                    f"Model v{pred['model_version']} · Trained on {pred['data_provenance']} historical outcomes "
+                    "(portfolio demo, not real customer win rates)."
+                )
             cats = [CATEGORY_LABELS.get(c, c.replace("_", " ").title()) for c in s["product_categories"]]
             meta = {
                 "Categories": ", ".join(cats),

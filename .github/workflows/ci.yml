@@ -41,6 +41,9 @@ jobs:
       - name: Verify recorded Claude extraction accuracy & quote grounding
         run: python scripts/eval_extraction.py --check-gates
 
+      - name: Verify explainable predictive model quality & additivity gates
+        run: python scripts/train_predictive_model.py --check-gates
+
       - name: Run concurrent HMAC webhook load & idempotency gate
         run: >
           python scripts/load_test_webhooks.py

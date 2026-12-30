@@ -97,6 +97,21 @@ def _note_html(s: SignalView, provenance: str) -> str:
         f"<p>Evidence: “{escape(s.evidence)}”</p>",
         "<p>Why this score:</p><ul>" + "".join(f"<li>{escape(x)}</li>" for x in s.score["explanation"]) + "</ul>",
     ]
+    if s.prediction:
+        p = s.prediction
+        lines.extend([
+            f"<p><strong>Predictive qualified-pipeline probability: {p['probability']:.0%}</strong> "
+            f"(base rate {p['base_rate']:.0%}, {escape(p['confidence_band'])} confidence, "
+            f"model v{escape(p['model_version'])}, {escape(p['data_provenance'])} training data)</p>",
+            f"<p>Recommended action: {escape(p['suggested_action'])}</p>",
+        ])
+        drivers = p.get("top_positive_drivers", []) + p.get("top_negative_drivers", [])
+        if drivers:
+            lines.append(
+                "<p>Why the model suggests this:</p><ul>"
+                + "".join(f"<li>{escape(x)}</li>" for x in drivers)
+                + "</ul>"
+            )
     return "".join(lines)
 
 
@@ -118,7 +133,7 @@ class CrmSyncService:
             created = existing = considered = 0
             companies: dict[str, dict] = {}
 
-            for s in SignalService(self._conn, None).list_signals():
+            for s in SignalService(self._conn, None, today=self._today).list_signals():
                 if not s.score or not s.district_id:
                     continue
                 considered += 1
